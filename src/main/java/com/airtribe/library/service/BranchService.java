@@ -1,9 +1,8 @@
 package com.airtribe.library.service;
 
-import com.airtribe.library.exception.LibraryException;
-import com.airtribe.library.exception.NotFoundException;
 import com.airtribe.library.model.BookCopy;
 import com.airtribe.library.model.Branch;
+import com.airtribe.library.model.CopyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,7 +23,7 @@ public class BranchService {
     public Branch addBranch(String id, String name) {
         Branch branch = new Branch(id, name);
         if (branches.putIfAbsent(branch.getId(), branch) != null) {
-            throw new LibraryException("Branch " + id + " already exists");
+            throw Refusal.because(log, "Branch " + id + " already exists");
         }
         log.info("Branch added: {}", branch);
         return branch;
@@ -36,7 +35,10 @@ public class BranchService {
         Branch from = copy.getBranch();
         Branch to = getBranch(toBranchId);
         if (from == to) {
-            throw new LibraryException("Copy " + copyId + " is already at " + to.getName());
+            throw Refusal.because(log, "Copy " + copyId + " is already at " + to.getName());
+        }
+        if (copy.getStatus() != CopyStatus.AVAILABLE) {
+            throw Refusal.because(log, "Copy " + copyId + " cannot be moved, it is " + copy.getStatus());
         }
         copy.moveTo(to);
         log.info("Copy {} moved from {} to {}", copyId, from.getName(), to.getName());
@@ -45,7 +47,7 @@ public class BranchService {
     public Branch getBranch(String id) {
         Branch branch = branches.get(id);
         if (branch == null) {
-            throw new NotFoundException("branch", id);
+            throw Refusal.notFound(log, "branch", id);
         }
         return branch;
     }

@@ -1,6 +1,5 @@
 package com.airtribe.library.service;
 
-import com.airtribe.library.exception.LibraryException;
 import com.airtribe.library.model.Book;
 import com.airtribe.library.model.BookCopy;
 import com.airtribe.library.model.Branch;
@@ -49,17 +48,17 @@ public class ReservationService {
         Patron patron = patrons.getPatron(patronId);
         List<BookCopy> copies = inventory.getCopies(isbn);
         if (copies.isEmpty()) {
-            throw new LibraryException("The library has no copies of " + book.getTitle());
+            throw Refusal.because(log, "The library has no copies of " + book.getTitle());
         }
         if (copies.stream().anyMatch(copy -> copy.canBeBorrowedBy(patron))) {
-            throw new LibraryException(book.getTitle() + " can be borrowed now, so no reservation is needed");
+            throw Refusal.because(log, book.getTitle() + " can be borrowed now, so no reservation is needed");
         }
         if (patron.isBorrowing(book)) {
-            throw new LibraryException(patron.getName() + " already has " + book.getTitle());
+            throw Refusal.because(log, "Patron " + patronId + " already has " + book.getTitle());
         }
         Deque<Patron> queue = queues.computeIfAbsent(book, key -> new ArrayDeque<>());
         if (queue.contains(patron)) {
-            throw new LibraryException(patron.getName() + " has already reserved " + book.getTitle());
+            throw Refusal.because(log, "Patron " + patronId + " has already reserved " + book.getTitle());
         }
         queue.addLast(patron);
         log.info("Reservation: patron {} for ISBN {}, position {}", patronId, book.getIsbn(), queue.size());
@@ -76,7 +75,7 @@ public class ReservationService {
             return;
         }
         BookCopy held = inventory.getCopies(isbn).stream().filter(copy -> copy.isHeldFor(patron)).findFirst()
-                .orElseThrow(() -> new LibraryException(patron.getName() + " has not reserved " + book.getTitle()));
+                .orElseThrow(() -> Refusal.because(log, "Patron " + patronId + " has not reserved " + book.getTitle()));
         held.markAvailable();
         log.info("Hold given up: patron {}, copy {}", patronId, held.getId());
         assignToNextPatron(held);

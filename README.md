@@ -216,11 +216,11 @@ classDiagram
 
 ## Logging
 
-SLF4J with Logback. Events are logged as `INFO`, refused requests in the demo as `WARN` and a failing notifier as `ERROR`. Names and emails are not logged. Settings: `src/main/resources/logback.xml`.
+SLF4J with Logback. Events are logged as `INFO`, requests refused by a service as `WARN` and a failing notifier as `ERROR`. Invalid details, such as a malformed ISBN, are reported to the caller through the exception. Patron names and emails are not logged. Settings: `src/main/resources/logback.xml`.
 
 ## Tests
 
-`LibraryTest` has 20 JUnit 5 tests for the rules above, including refused requests. Run them with `mvn test`.
+`LibraryTest` has 21 JUnit 5 tests for the rules above, including refused requests. Run them with `mvn test`.
 
 ## Project structure
 

@@ -1,9 +1,10 @@
 package com.airtribe.library.service;
 
-import com.airtribe.library.exception.LibraryException;
 import com.airtribe.library.model.Book;
 import com.airtribe.library.model.Patron;
 import com.airtribe.library.recommendation.RecommendationStrategy;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Comparator;
 import java.util.List;
@@ -13,6 +14,8 @@ import java.util.stream.Collectors;
 
 /** Ranks the books a patron has not read yet, using the chosen strategy. */
 public class RecommendationService {
+
+    private static final Logger log = LoggerFactory.getLogger(RecommendationService.class);
 
     private final Inventory inventory;
     private final PatronService patrons;
@@ -24,7 +27,7 @@ public class RecommendationService {
 
     public List<Book> recommend(String patronId, RecommendationStrategy strategy, int limit) {
         if (limit < 1) {
-            throw new LibraryException("Limit must be at least 1");
+            throw Refusal.because(log, "Limit must be at least 1");
         }
         Patron patron = patrons.getPatron(patronId);
         Set<Book> read = patron.getBooksRead();

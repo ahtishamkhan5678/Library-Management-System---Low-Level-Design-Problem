@@ -1,7 +1,5 @@
 package com.airtribe.library.service;
 
-import com.airtribe.library.exception.LibraryException;
-import com.airtribe.library.exception.NotFoundException;
 import com.airtribe.library.model.Book;
 import com.airtribe.library.model.BookCopy;
 import com.airtribe.library.model.Branch;
@@ -32,7 +30,7 @@ public class Inventory {
     public void addBook(Book book) {
         Validate.notNull(book, "Book");
         if (books.putIfAbsent(book.getIsbn(), book) != null) {
-            throw new LibraryException("ISBN " + book.getIsbn() + " is already in the catalogue");
+            throw Refusal.because(log, "ISBN " + book.getIsbn() + " is already in the catalogue");
         }
         log.info("Book added: {}", book);
     }
@@ -48,7 +46,7 @@ public class Inventory {
     public void removeBook(String isbn) {
         Book book = getBook(isbn);
         if (getCopies(isbn).stream().anyMatch(copy -> copy.getStatus() != CopyStatus.AVAILABLE)) {
-            throw new LibraryException("Cannot remove " + book.getTitle() + ": a copy is borrowed or on hold");
+            throw Refusal.because(log, "Cannot remove " + book.getTitle() + ": a copy is borrowed or on hold");
         }
         copies.values().removeIf(copy -> copy.getBook().equals(book));
         books.remove(book.getIsbn());
@@ -66,7 +64,7 @@ public class Inventory {
 
     public List<Book> search(SearchStrategy strategy, String query) {
         if (query == null || query.isBlank()) {
-            throw new LibraryException("Search text must not be blank");
+            throw Refusal.because(log, "Search text must not be blank");
         }
         return books.values().stream().filter(book -> strategy.matches(book, query)).collect(Collectors.toList());
     }
@@ -74,7 +72,7 @@ public class Inventory {
     public Book getBook(String isbn) {
         Book book = books.get(Book.normalizeIsbn(isbn));
         if (book == null) {
-            throw new NotFoundException("book", isbn);
+            throw Refusal.notFound(log, "book", isbn);
         }
         return book;
     }
@@ -82,7 +80,7 @@ public class Inventory {
     public BookCopy getCopy(String copyId) {
         BookCopy copy = copies.get(copyId);
         if (copy == null) {
-            throw new NotFoundException("copy", copyId);
+            throw Refusal.notFound(log, "copy", copyId);
         }
         return copy;
     }

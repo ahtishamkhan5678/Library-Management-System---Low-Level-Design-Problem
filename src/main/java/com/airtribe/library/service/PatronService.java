@@ -1,6 +1,5 @@
 package com.airtribe.library.service;
 
-import com.airtribe.library.exception.NotFoundException;
 import com.airtribe.library.factory.PatronFactory;
 import com.airtribe.library.model.Genre;
 import com.airtribe.library.model.Patron;
@@ -46,7 +45,7 @@ public class PatronService {
     public Patron getPatron(String id) {
         Patron patron = patrons.get(id);
         if (patron == null) {
-            throw new NotFoundException("patron", id);
+            throw Refusal.notFound(log, "patron", id);
         }
         return patron;
     }

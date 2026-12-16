@@ -13,16 +13,12 @@ import com.airtribe.library.recommendation.SimilarPatronsStrategy;
 import com.airtribe.library.search.SearchByAuthor;
 import com.airtribe.library.search.SearchByIsbn;
 import com.airtribe.library.search.SearchByTitle;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.Collection;
 import java.util.Set;
 
 /** Runs through every feature with sample data. */
 public class Main {
-
-    private static final Logger log = LoggerFactory.getLogger(Main.class);
 
     private static final String EFFECTIVE_JAVA = "978-0-13-468599-1";
     private static final String JAVA_PUZZLERS = "978-0-321-33678-1";
@@ -91,12 +87,12 @@ public class Main {
         print("Title 'puzzlers'", library.inventory().search(new SearchByTitle(), "puzzlers"));
     }
 
-    /** Runs a request that is expected to be refused, and logs the reason. */
+    /** Runs a request that is expected to be refused. The service logs the reason. */
     private static void attempt(Runnable request) {
         try {
             request.run();
         } catch (LibraryException e) {
-            log.warn("Refused: {}", e.getMessage());
+            System.out.println("Not allowed: " + e.getMessage());
         }
     }
 
