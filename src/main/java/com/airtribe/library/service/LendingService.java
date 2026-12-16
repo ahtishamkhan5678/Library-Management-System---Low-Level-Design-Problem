@@ -1,6 +1,5 @@
 package com.airtribe.library.service;
 
-import com.airtribe.library.exception.LibraryException;
 import com.airtribe.library.model.Book;
 import com.airtribe.library.model.BookCopy;
 import com.airtribe.library.model.Branch;
@@ -39,17 +38,17 @@ public class LendingService {
         Patron patron = patrons.getPatron(patronId);
         Branch branch = branches.getBranch(branchId);
         if (patron.isBorrowing(book)) {
-            throw new LibraryException(patron.getName() + " already has " + book.getTitle());
+            throw Refusal.because(log, "Patron " + patronId + " already has " + book.getTitle());
         }
         if (patron.getActiveLoans().size() >= patron.getMaxLoans()) {
-            throw new LibraryException(patron.getName() + " has reached the limit of "
+            throw Refusal.because(log, "Patron " + patronId + " has reached the limit of "
                     + patron.getMaxLoans() + " books");
         }
         // A copy on hold for this patron comes first, so that it does not stay on hold
         BookCopy copy = inventory.getCopies(isbn).stream()
                 .filter(c -> c.getBranch() == branch && c.canBeBorrowedBy(patron))
                 .min(Comparator.comparing(c -> !c.isHeldFor(patron)))
-                .orElseThrow(() -> new LibraryException("No copy of " + book.getTitle()
+                .orElseThrow(() -> Refusal.because(log, "No copy of " + book.getTitle()
                         + " is available at " + branch.getName()));
 
         copy.markBorrowed(patron);
@@ -64,7 +63,7 @@ public class LendingService {
         BookCopy copy = inventory.getCopy(copyId);
         Loan loan = activeLoans.remove(copyId);
         if (loan == null) {
-            throw new LibraryException("Copy " + copyId + " is not borrowed");
+            throw Refusal.because(log, "Copy " + copyId + " is not borrowed");
         }
         loan.close(LocalDate.now());
         copy.markAvailable();

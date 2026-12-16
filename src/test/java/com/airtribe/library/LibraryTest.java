@@ -1,5 +1,9 @@
 package com.airtribe.library;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.airtribe.library.exception.LibraryException;
 import com.airtribe.library.exception.NotFoundException;
 import com.airtribe.library.model.Book;
@@ -15,6 +19,7 @@ import com.airtribe.library.search.SearchByIsbn;
 import com.airtribe.library.search.SearchByTitle;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -175,6 +180,26 @@ class LibraryTest {
         refused(() -> library.lending().checkout(JAVA, teacher.getId(), "B1"));
         library.addCopy(JAVA, "B1");
         refused(() -> library.lending().checkout(JAVA, student.getId(), "B1"));
+    }
+
+    @Test
+    void refusedRequestsAreLoggedOnceWithoutNames() {
+        Logger logger = (Logger) LoggerFactory.getLogger("com.airtribe.library");
+        ListAppender<ILoggingEvent> logged = new ListAppender<>();
+        logged.start();
+        logger.addAppender(logged);
+        try {
+            library.lending().checkout(JAVA, student.getId(), "B1");
+            logged.list.clear();
+            refused(() -> library.lending().checkout(JAVA, student.getId(), "B1"));
+            refused(() -> library.patrons().getPatron("P99"));
+            refused(() -> library.branches().transfer(javaCopy, "B2"));
+        } finally {
+            logger.detachAppender(logged);
+        }
+        assertEquals(3, logged.list.size());
+        assertTrue(logged.list.stream().allMatch(event -> event.getLevel() == Level.WARN));
+        assertEquals("Refused: Patron P1 already has Effective Java", logged.list.get(0).getFormattedMessage());
     }
 
     // Branches
